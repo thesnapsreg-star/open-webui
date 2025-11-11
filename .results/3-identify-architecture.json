@@ -1,0 +1,492 @@
+{
+  "architectural_domains": {
+    "frontend_state_management": {
+      "description": "Global state management using Svelte stores pattern",
+      "location": "src/lib/stores/index.ts",
+      "required_patterns": [
+        "Use writable() from 'svelte/store' for all global state",
+        "Export stores with type annotations (e.g., Writable<T>)",
+        "Store names are exported as named constants (e.g., config, user, chatId)",
+        "UI state stores follow show* naming pattern (showSidebar, showSettings, showControls)",
+        "Domain entity stores are plural (chats, models, prompts, tools, functions)"
+      ],
+      "constraints": [
+        "All stores must be defined in src/lib/stores/index.ts (single store file)",
+        "Stores are imported throughout components with: import { storeName } from '$lib/stores'",
+        "No custom store implementations - use built-in writable/derived/readable",
+        "Store values are accessed via $storeName syntax in Svelte components"
+      ]
+    },
+    "frontend_component_architecture": {
+      "description": "Hierarchical Svelte component organization with domain-specific folders",
+      "location": "src/lib/components/",
+      "required_patterns": [
+        "Components organized by domain: admin/, chat/, channel/, workspace/, notes/, playground/",
+        "Common reusable components in common/ folder",
+        "Icon components stored separately in icons/ folder",
+        "Layout components (Sidebar, Navbar) in layout/ folder",
+        "Component imports use aliases: import Component from '$lib/components/path/Component.svelte'",
+        "Props exported using: export let propName: Type",
+        "Context accessed via: getContext('contextKey')",
+        "Lifecycle methods: onMount, onDestroy, tick from 'svelte'"
+      ],
+      "constraints": [
+        "No hooks directory - Svelte uses reactive declarations ($:) instead",
+        "State management via stores, not component state unless local UI state",
+        "Event handling via on:event syntax, not callbacks",
+        "Conditional rendering with {#if}, {#each}, {#await} blocks",
+        "All async data fetching happens in component script section",
+        "No separate container/presentation pattern - components are self-contained"
+      ]
+    },
+    "frontend_api_integration": {
+      "description": "API client modules for backend communication",
+      "location": "src/lib/apis/",
+      "required_patterns": [
+        "Each domain has an index.ts file exporting API functions",
+        "API functions are async and return promises",
+        "JWT token passed via Authorization: Bearer {token} header",
+        "Base URL from $lib/constants: WEBUI_API_BASE_URL",
+        "Error handling with try/catch and error variable pattern",
+        "Fetch API used for all HTTP requests",
+        "Response format: .then(async (res) => { if (!res.ok) throw await res.json(); return res.json(); })"
+      ],
+      "constraints": [
+        "No axios or other HTTP libraries - native fetch only",
+        "No global error interceptors - handle errors per request",
+        "No request/response transformers",
+        "Token must be passed explicitly to each API function",
+        "API functions organized by domain (chats, users, models, etc.)"
+      ]
+    },
+    "frontend_routing": {
+      "description": "SvelteKit file-based routing with special route files",
+      "location": "src/routes/",
+      "required_patterns": [
+        "+page.svelte files define page components",
+        "+layout.svelte files define layout wrappers",
+        "+page.ts or +page.js for page load functions",
+        "+layout.ts or +layout.js for layout load functions",
+        "+server.ts for server-only endpoints",
+        "Folder names with (parentheses) are route groups - don't affect URL",
+        "Dynamic routes use [param] syntax",
+        "Navigation via $app/navigation: goto(), invalidate()",
+        "Page data accessed via $app/stores: page"
+      ],
+      "constraints": [
+        "All routing must follow SvelteKit conventions",
+        "No manual route configuration files",
+        "Server endpoints must be in +server.ts files",
+        "Page data must be returned from load functions",
+        "Client-side navigation is automatic"
+      ]
+    },
+    "frontend_utilities": {
+      "description": "Utility functions for common operations",
+      "location": "src/lib/utils/",
+      "required_patterns": [
+        "Export functions as named exports",
+        "Pure functions for data transformation",
+        "Async functions for async operations",
+        "Type definitions for function parameters and returns",
+        "Organized into subdirectories by purpose (marked/, transitions/, characters/)"
+      ],
+      "constraints": [
+        "No classes - only functions",
+        "No side effects in utility functions",
+        "Import via $lib/utils path alias"
+      ]
+    },
+    "backend_api_routes": {
+      "description": "FastAPI routers with dependency injection for authentication and authorization",
+      "location": "backend/open_webui/routers/",
+      "required_patterns": [
+        "Each domain has a dedicated router file (chats.py, users.py, models.py)",
+        "Router created with: router = APIRouter()",
+        "Endpoints use FastAPI decorators: @router.get(), @router.post(), @router.put(), @router.delete()",
+        "Authentication via Depends(get_verified_user) or Depends(get_admin_user)",
+        "Authorization checks via has_permission() utility",
+        "Request data via Pydantic models (Form classes)",
+        "Response models specified with response_model parameter",
+        "Error handling with HTTPException",
+        "Logging with module-level logger"
+      ],
+      "constraints": [
+        "All authentication must use dependency injection",
+        "No manual JWT parsing - use auth utilities",
+        "Permission checks must use has_permission() utility",
+        "All input validation via Pydantic models",
+        "Response format must match response_model",
+        "HTTPException for all error responses"
+      ]
+    },
+    "backend_database_models": {
+      "description": "SQLAlchemy ORM models with Pydantic schemas",
+      "location": "backend/open_webui/models/",
+      "required_patterns": [
+        "SQLAlchemy model class inherits from Base",
+        "Table name via __tablename__ attribute",
+        "Columns defined with Column() and type annotations",
+        "Primary keys, foreign keys, indexes defined in model",
+        "Pydantic models for validation and serialization",
+        "Model classes contain static methods for database operations",
+        "Timestamps as BigInteger (epoch milliseconds)",
+        "JSON fields use JSON column type",
+        "Database operations via get_db() context manager"
+      ],
+      "constraints": [
+        "All models must inherit from Base (SQLAlchemy declarative base)",
+        "No direct database access - use model methods",
+        "All timestamps in BigInteger epoch format",
+        "Pydantic models must have model_config = ConfigDict(from_attributes=True)",
+        "Database sessions managed via get_db() context",
+        "Complex queries should be in model class methods",
+        "Indexes defined via __table_args__ tuple"
+      ]
+    },
+    "backend_database_layer": {
+      "description": "SQLAlchemy with Peewee migration compatibility",
+      "location": "backend/open_webui/internal/db.py",
+      "required_patterns": [
+        "Database connection via create_engine() with DATABASE_URL",
+        "Session management via scoped_session and sessionmaker",
+        "Base class from declarative_base()",
+        "Custom JSONField type for JSON columns",
+        "Peewee migrations handled before SQLAlchemy migrations",
+        "Database context via get_db() generator function",
+        "Connection pooling configured with environment variables"
+      ],
+      "constraints": [
+        "No direct engine access - use get_db()",
+        "Migrations must support both Peewee (legacy) and Alembic",
+        "All JSON fields must use custom JSONField type",
+        "Database URL must support PostgreSQL, MySQL, and SQLite",
+        "Connection pool settings from environment variables"
+      ]
+    },
+    "backend_authentication": {
+      "description": "JWT-based authentication with role-based access control",
+      "location": "backend/open_webui/utils/auth.py",
+      "required_patterns": [
+        "JWT tokens generated with PyJWT",
+        "Token validation via get_current_user() dependency",
+        "User verification via get_verified_user() dependency",
+        "Admin access via get_admin_user() dependency",
+        "OAuth support via authlib",
+        "LDAP authentication support via ldap3",
+        "Password hashing with bcrypt or argon2",
+        "API key authentication support"
+      ],
+      "constraints": [
+        "All protected routes must use authentication dependencies",
+        "Token must be in Authorization header as Bearer token",
+        "No custom authentication schemes",
+        "User roles: admin, user",
+        "Permissions checked via has_permission() utility"
+      ]
+    },
+    "rag_vector_database": {
+      "description": "Abstract vector database interface with multiple backend implementations",
+      "location": "backend/open_webui/retrieval/vector/",
+      "required_patterns": [
+        "All vector DB implementations inherit from VectorDBBase abstract class",
+        "Required methods: has_collection, delete_collection, insert, upsert, search, query, get, delete",
+        "VectorItem model for data structure: id, text, vector, metadata",
+        "SearchResult and GetResult models for query responses",
+        "Factory pattern for instantiating correct DB backend",
+        "Supported backends: ChromaDB, Qdrant, Milvus, Pgvector, Pinecone, OpenSearch, Elasticsearch, Oracle"
+      ],
+      "constraints": [
+        "All vector DBs must implement VectorDBBase interface",
+        "Vector dimensions must be consistent within a collection",
+        "Metadata must be JSON-serializable",
+        "Collection names must be unique per instance",
+        "All implementations must support similarity search"
+      ]
+    },
+    "rag_document_processing": {
+      "description": "Document loaders and processors for RAG pipeline",
+      "location": "backend/open_webui/retrieval/loaders/",
+      "required_patterns": [
+        "Document loaders for various formats: PDF, DOCX, PPTX, XLSX, etc.",
+        "External document processing via Azure Document Intelligence",
+        "Web page processing via external services",
+        "YouTube transcript extraction",
+        "Text chunking strategies",
+        "Metadata extraction from documents",
+        "Embedding generation via sentence-transformers"
+      ],
+      "constraints": [
+        "All loaders must return structured document format",
+        "Chunking must respect document structure",
+        "Metadata must include source information",
+        "Support for both local and external processing"
+      ]
+    },
+    "rag_web_search": {
+      "description": "Multiple web search provider integrations",
+      "location": "backend/open_webui/retrieval/web/",
+      "required_patterns": [
+        "Search providers: Bing, Brave, DuckDuckGo, Google, SearXNG, etc.",
+        "Consistent interface across all providers",
+        "Results include title, URL, snippet",
+        "Error handling for API failures",
+        "Rate limiting support"
+      ],
+      "constraints": [
+        "All providers must return structured results",
+        "API keys must be configured via environment variables",
+        "Timeout handling required",
+        "Results must be sanitized"
+      ]
+    },
+    "websocket_realtime": {
+      "description": "Socket.IO for real-time bidirectional communication",
+      "location": "backend/open_webui/socket/, src/lib/stores (socket)",
+      "required_patterns": [
+        "Socket.IO server in backend",
+        "Socket.IO client in frontend (socket.io-client)",
+        "Socket stored in Svelte store",
+        "Event emitters for server-side events",
+        "Room-based messaging for channels",
+        "Presence tracking for online users",
+        "Message broadcasting"
+      ],
+      "constraints": [
+        "WebSocket connections must be authenticated",
+        "Room access must be authorized",
+        "Events must be typed",
+        "Reconnection handling on client",
+        "Event naming convention: domain:action (e.g., 'chat:message')"
+      ]
+    },
+    "code_execution": {
+      "description": "Sandboxed Python execution via Pyodide and RestrictedPython",
+      "location": "src/lib/pyodide/, backend/open_webui/utils/code_interpreter.py",
+      "required_patterns": [
+        "Pyodide for client-side Python execution in WebAssembly",
+        "RestrictedPython for server-side sandboxed execution",
+        "Web workers for isolated execution context",
+        "Function registration system",
+        "Tool/function calling interface"
+      ],
+      "constraints": [
+        "All code execution must be sandboxed",
+        "Limited library access in sandbox",
+        "Timeout limits enforced",
+        "No file system access in sandbox",
+        "Results must be serializable"
+      ]
+    },
+    "internationalization": {
+      "description": "i18next-based translation system",
+      "location": "src/lib/i18n/",
+      "required_patterns": [
+        "i18next for translation management",
+        "Locale files in JSON format in src/lib/i18n/locales/",
+        "Language detection via i18next-browser-languagedetector",
+        "Context-based translations via getContext('i18n')",
+        "Translation keys in format: $i18n.t('key.path')",
+        "Language switching via changeLanguage() function"
+      ],
+      "constraints": [
+        "All user-facing text must be translatable",
+        "Translation keys must be extracted via i18next-parser",
+        "Locale files must be in src/lib/i18n/locales/{lang}/*.json",
+        "No hardcoded strings in UI components",
+        "RTL language support required"
+      ]
+    },
+    "file_uploads": {
+      "description": "Multi-format file upload and processing system",
+      "location": "backend/open_webui/models/files.py, src/lib/apis/files/",
+      "required_patterns": [
+        "File metadata stored in database",
+        "File storage via local filesystem or cloud (S3, Azure Blob)",
+        "File processing based on mime type",
+        "Image processing via Pillow",
+        "Document processing via unstructured library",
+        "File access control via user_id",
+        "Temporary file handling"
+      ],
+      "constraints": [
+        "All uploads must be authenticated",
+        "File size limits enforced",
+        "Mime type validation required",
+        "Malicious file detection",
+        "Storage backend configurable via environment",
+        "File paths must be sanitized"
+      ]
+    },
+    "admin_configuration": {
+      "description": "System-wide configuration management",
+      "location": "backend/open_webui/routers/configs.py, backend/open_webui/config.py",
+      "required_patterns": [
+        "Configuration stored in database (Config model)",
+        "Environment variables for deployment settings",
+        "Admin-only config endpoints",
+        "Config categories: audio, images, documents, models, UI, etc.",
+        "Default values defined in config.py",
+        "Config accessed via request.app.state.config"
+      ],
+      "constraints": [
+        "Only admins can modify system config",
+        "Config changes must be validated",
+        "Sensitive values must be encrypted",
+        "Config must support multi-instance deployment",
+        "Environment variables take precedence"
+      ]
+    },
+    "logging_telemetry": {
+      "description": "Structured logging and optional telemetry",
+      "location": "backend/open_webui/utils/telemetry/, backend/open_webui/utils/logger.py",
+      "required_patterns": [
+        "Loguru for Python logging",
+        "Log levels configured via environment",
+        "Module-specific log levels",
+        "Optional OpenTelemetry instrumentation",
+        "Metrics collection support",
+        "Log formatting and rotation"
+      ],
+      "constraints": [
+        "All modules must use configured logger",
+        "No print() statements - use logger",
+        "Telemetry must be opt-in",
+        "PII must not be logged",
+        "Log levels: DEBUG, INFO, WARNING, ERROR, CRITICAL"
+      ]
+    },
+    "permissions_rbac": {
+      "description": "Role-based access control with granular permissions",
+      "location": "backend/open_webui/utils/access_control.py",
+      "required_patterns": [
+        "User roles: admin, user",
+        "Permission format: resource.action (e.g., 'chat.delete', 'model.create')",
+        "Group-based permissions",
+        "has_permission() utility for authorization checks",
+        "Default permissions defined in config",
+        "Permission inheritance for groups"
+      ],
+      "constraints": [
+        "All protected operations must check permissions",
+        "Admins bypass permission checks",
+        "Permissions stored per user and group",
+        "Permission changes require admin role",
+        "Groups can have collective permissions"
+      ]
+    },
+    "testing": {
+      "description": "Multi-layer testing strategy",
+      "location": "backend/open_webui/test/, cypress/, src/**/*.test.ts",
+      "required_patterns": [
+        "Backend: pytest for API and unit tests",
+        "Frontend: Vitest for unit tests",
+        "E2E: Cypress and Playwright for integration tests",
+        "Test fixtures for database state",
+        "Mock external services",
+        "Test coverage reporting"
+      ],
+      "constraints": [
+        "All new features must have tests",
+        "Tests must be isolated and repeatable",
+        "No external service dependencies in tests",
+        "Database tests use temporary database",
+        "E2E tests use test user accounts"
+      ]
+    }
+  },
+  "cross_cutting_concerns": {
+    "error_handling": {
+      "description": "Consistent error handling patterns across the application",
+      "patterns": [
+        "Frontend: try/catch with error variables, toast notifications for user errors",
+        "Backend: HTTPException with appropriate status codes and ERROR_MESSAGES constants",
+        "Validation errors via Pydantic with detailed messages",
+        "Logging all errors at appropriate levels",
+        "Error boundaries in critical UI components"
+      ]
+    },
+    "security": {
+      "description": "Security measures and best practices",
+      "patterns": [
+        "JWT authentication for all protected endpoints",
+        "CORS configuration via environment variables",
+        "Input sanitization via DOMPurify on frontend",
+        "SQL injection prevention via SQLAlchemy ORM",
+        "XSS prevention via proper escaping",
+        "CSRF protection for state-changing operations",
+        "Rate limiting configurable per endpoint",
+        "Security headers via middleware"
+      ]
+    },
+    "performance": {
+      "description": "Performance optimization strategies",
+      "patterns": [
+        "Database connection pooling",
+        "Lazy loading of components",
+        "Virtual scrolling for long lists (svelte-virtual-list)",
+        "Web workers for CPU-intensive operations",
+        "Caching via Redis (optional)",
+        "Database indexes on frequently queried columns",
+        "Pagination for large datasets",
+        "Asset optimization via Vite"
+      ]
+    },
+    "data_flow": {
+      "description": "Typical data flow patterns",
+      "patterns": [
+        "User interaction → Component event → Store update → API call → Backend router → Model/Database → Response → Store update → UI re-render",
+        "WebSocket: Server event → Socket.IO → Client handler → Store update → UI update",
+        "File upload: Form submission → API client → Router → File storage → Database → Response",
+        "RAG query: User query → Embedding generation → Vector search → Re-ranking → LLM augmentation → Response streaming"
+      ]
+    }
+  },
+  "naming_conventions": {
+    "frontend": {
+      "components": "PascalCase (e.g., ChatMessage.svelte, ModelSelector.svelte)",
+      "files": "kebab-case for non-components, PascalCase for components",
+      "stores": "camelCase (e.g., chatId, showSidebar, currentChatPage)",
+      "functions": "camelCase (e.g., getChatById, updateChatById)",
+      "types": "PascalCase (e.g., ChatModel, SessionUser)",
+      "constants": "SCREAMING_SNAKE_CASE (e.g., WEBUI_BASE_URL, APP_NAME)"
+    },
+    "backend": {
+      "files": "snake_case (e.g., auth.py, access_control.py)",
+      "classes": "PascalCase (e.g., ChatModel, VectorDBBase)",
+      "functions": "snake_case (e.g., get_verified_user, has_permission)",
+      "variables": "snake_case (e.g., user_id, chat_id)",
+      "constants": "SCREAMING_SNAKE_CASE (e.g., DATABASE_URL, ERROR_MESSAGES)",
+      "routes": "snake_case with hyphens for URLs (e.g., /api/v1/chats/new)"
+    }
+  },
+  "import_patterns": {
+    "frontend": {
+      "components": "import Component from '$lib/components/path/Component.svelte'",
+      "stores": "import { store } from '$lib/stores'",
+      "utils": "import { utilFn } from '$lib/utils'",
+      "apis": "import { apiFunction } from '$lib/apis/domain'",
+      "types": "import type { TypeName } from '$lib/types'",
+      "constants": "import { CONSTANT } from '$lib/constants'",
+      "external": "import { lib } from 'package-name'"
+    },
+    "backend": {
+      "models": "from open_webui.models.resource import Model",
+      "routers": "from open_webui.routers.resource import router",
+      "utils": "from open_webui.utils.module import function",
+      "config": "from open_webui.config import SETTING",
+      "database": "from open_webui.internal.db import Base, get_db",
+      "external": "from package import Module"
+    }
+  },
+  "architecture_decision_records": {
+    "sveltekit_over_react": "SvelteKit chosen for smaller bundle sizes, simpler state management, and better performance",
+    "fastapi_over_flask": "FastAPI chosen for async support, automatic OpenAPI docs, and type safety",
+    "sqlalchemy_primary_orm": "SQLAlchemy used as primary ORM for better ecosystem support despite Peewee legacy",
+    "single_store_file": "All stores in one file for easier import management and discoverability",
+    "abstract_vector_db": "Abstract vector DB interface allows switching backends without code changes",
+    "websocket_for_realtime": "Socket.IO chosen for reliable bidirectional real-time communication",
+    "pyodide_for_sandbox": "Pyodide enables secure client-side Python execution without server load",
+    "token_per_request": "JWT token passed per request rather than global interceptor for flexibility"
+  }
+}
